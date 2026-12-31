@@ -33,7 +33,7 @@ if [ "$VERSION" = "latest" ]; then
 else
   BASE_URL="${BASE_URL:-https://github.com/$REPO/releases/download/$VERSION}"
 fi
-COMMAND=/usr/local/bin/arman-vpn
+COMMAND=/usr/local/bin/aisa-vpn
 OS="$(uname -s)"
 PURGE="${PURGE:-0}"
 
@@ -53,7 +53,7 @@ fi
 
 # The service's unit, and its settings to pass through sudo, which clears
 # the environment.
-SERVICE_UNIT="/etc/systemd/system/${SERVICE_NAME:-arman-vpn}.service"
+SERVICE_UNIT="/etc/systemd/system/${SERVICE_NAME:-aisa-vpn}.service"
 SERVICE_ENV=()
 [ -z "${INSTALL_DIR:-}" ] || SERVICE_ENV+=("INSTALL_DIR=$INSTALL_DIR")
 [ -z "${SERVICE_NAME:-}" ] || SERVICE_ENV+=("SERVICE_NAME=$SERVICE_NAME")
@@ -61,20 +61,20 @@ SERVICE_ENV=()
 
 # The Linux app's places, for the current user.
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-APP_DIR="$HOME/.local/opt/arman-vpn"
-DESKTOP_FILE="$DATA_HOME/applications/com.arman.firefoxvpn.desktop"
-AUTOSTART_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/arman-vpn.desktop"
-APP_DATA="$DATA_HOME/arman-vpn"
+APP_DIR="$HOME/.local/opt/aisa-vpn"
+DESKTOP_FILE="$DATA_HOME/applications/ir.kalfatang.aisa.desktop"
+AUTOSTART_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/aisa-vpn.desktop"
+APP_DATA="$DATA_HOME/aisa-vpn"
 
 # The macOS app's.
-MAC_APP="Arman VPN.app"
-MAC_AGENT="$HOME/Library/LaunchAgents/com.arman.firefoxvpn.plist"
-MAC_DATA="$HOME/Library/Application Support/Arman VPN"
+MAC_APP="AiSa VPN.app"
+MAC_AGENT="$HOME/Library/LaunchAgents/ir.kalfatang.aisa.plist"
+MAC_DATA="$HOME/Library/Application Support/AiSa VPN"
 
 # The TUN mode's service, which the app installs for the whole computer the
-# first time the mode is chosen (core/cmd/arman-vpn-tun).
-TUN_LINUX="/opt/arman-vpn-tun/arman-vpn-tun"
-TUN_MAC="/Library/Application Support/Arman VPN TUN/arman-vpn-tun"
+# first time the mode is chosen (core/cmd/aisa-vpn-tun).
+TUN_LINUX="/opt/aisa-vpn-tun/aisa-vpn-tun"
+TUN_MAC="/Library/Application Support/AiSa VPN TUN/aisa-vpn-tun"
 
 # The same before 1.0.9 (LEGACY_NAME): an install or an update moves them
 # to the new names, a removal removes them.
@@ -235,7 +235,7 @@ has_app() {
     done
     return 1
   else
-    [ -x "$APP_DIR/arman-vpn" ] || [ -x "$LEGACY_APP_EXE" ]
+    [ -x "$APP_DIR/aisa-vpn" ] || [ -x "$LEGACY_APP_EXE" ]
   fi
 }
 
@@ -348,7 +348,7 @@ install_server() {
   fi
   local dir binary service_script source_core
   source_core="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/core"
-  if [ -f "$source_core/go.mod" ] && [ -d "$source_core/cmd/arman-vpn-core" ] &&
+  if [ -f "$source_core/go.mod" ] && [ -d "$source_core/cmd/aisa-vpn-core" ] &&
     [ -f "$source_core/scripts/install-systemd.sh" ]; then
     # A private source checkout can build and restore without relying on a
     # release hosted by a different repository. GOTOOLCHAIN lets Go 1.21+
@@ -363,27 +363,27 @@ install_server() {
         die "Go is required to build this source checkout; install Go and run this command again"
       fi
     fi
-    binary="$tmp/arman-vpn-core"
+    binary="$tmp/aisa-vpn-core"
     service_script="$source_core/scripts/install-systemd.sh"
     step "Building the server from this checkout"
-    (cd "$source_core" && GOTOOLCHAIN=auto CGO_ENABLED=0 go build -trimpath -o "$binary" ./cmd/arman-vpn-core) ||
+    (cd "$source_core" && GOTOOLCHAIN=auto CGO_ENABLED=0 go build -trimpath -o "$binary" ./cmd/aisa-vpn-core) ||
       die "building the server from this checkout failed"
   else
     # Without a source tree (for example, the public curl installer), use a
     # published Linux release as before.
     local name
-    name="arman-vpn-core-linux-$(arch)"
+    name="aisa-vpn-core-linux-$(arch)"
     dir="$tmp/$name"
     download "$name.tar.gz"
     tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
-    [ -f "$dir/arman-vpn-core" ] && [ -f "$dir/install-systemd.sh" ] || die "not an arman-vpn-core archive"
-    binary="$dir/arman-vpn-core"
+    [ -f "$dir/aisa-vpn-core" ] && [ -f "$dir/install-systemd.sh" ] || die "not an aisa-vpn-core archive"
+    binary="$dir/aisa-vpn-core"
     service_script="$dir/install-systemd.sh"
   fi
 
   step "Installing the service"
   # Its own lines only when it fails.
-  if ! $SUDO env ${SERVICE_ENV[@]+"${SERVICE_ENV[@]}"} SELF=arman-vpn BINARY="$binary" \
+  if ! $SUDO env ${SERVICE_ENV[@]+"${SERVICE_ENV[@]}"} SELF=aisa-vpn BINARY="$binary" \
     bash "$service_script" install >"$tmp/service.log" 2>&1; then
     cat "$tmp/service.log" >&2
     die "installing the service failed"
@@ -392,7 +392,7 @@ install_server() {
   # The command's name before 1.0.9; the service took the new names.
   if [ -f "$LEGACY_COMMAND" ]; then
     $SUDO rm -f "$LEGACY_COMMAND"
-    log "the command is arman-vpn now (it was $LEGACY_ID)"
+    log "the command is aisa-vpn now (it was $LEGACY_ID)"
   fi
   ok "the service runs, and starts with the server"
 
@@ -407,7 +407,7 @@ install_server() {
   step "Opening the panel and the proxy to the network"
   local out
   out="$($SUDO env ${SERVICE_ENV[@]+"${SERVICE_ENV[@]}"} bash "$COMMAND" setup-server "$user")" ||
-    die "setting up the logins failed; set them with: sudo arman-vpn panel"
+    die "setting up the logins failed; set them with: sudo aisa-vpn panel"
   value() { printf '%s\n' "$out" | sed -n "s/^$1=//p"; }
   local panel_user panel_pass panel_port proxy_user proxy_pass proxy_port lan wan
   panel_user="$(value dashboard_username)"
@@ -449,31 +449,31 @@ install_server_restore() {
   "$COMMAND" restore-backup "$archive"
 }
 
-# command_menu: what the arman-vpn command does on this server.
+# command_menu: what the aisa-vpn command does on this server.
 command_menu() {
   local width=58
   section "AiSa VPN commands"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
-  # In the groups of the arman-vpn menu, a rule between them.
-  menu_line "arman-vpn" "The menu: pick a command by its number"
+  # In the groups of the aisa-vpn menu, a rule between them.
+  menu_line "aisa-vpn" "The menu: pick a command by its number"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
-  menu_line "arman-vpn update" "Update"
-  menu_line "arman-vpn uninstall" "Uninstall"
+  menu_line "aisa-vpn update" "Update"
+  menu_line "aisa-vpn uninstall" "Uninstall"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
-  menu_line "arman-vpn panel" "Set panel login"
-  menu_line "arman-vpn panel-info" "View panel info"
+  menu_line "aisa-vpn panel" "Set panel login"
+  menu_line "aisa-vpn panel-info" "View panel info"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
-  menu_line "arman-vpn status" "The service's state"
-  menu_line "arman-vpn start" "Start the service"
-  menu_line "arman-vpn stop" "Stop the service"
-  menu_line "arman-vpn restart" "Restart the service"
-  menu_line "arman-vpn logs" "Show the log"
+  menu_line "aisa-vpn status" "The service's state"
+  menu_line "aisa-vpn start" "Start the service"
+  menu_line "aisa-vpn stop" "Stop the service"
+  menu_line "aisa-vpn restart" "Restart the service"
+  menu_line "aisa-vpn logs" "Show the log"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
-  menu_line "arman-vpn enable" "Enable autostart"
-  menu_line "arman-vpn disable" "Disable autostart"
+  menu_line "aisa-vpn enable" "Enable autostart"
+  menu_line "aisa-vpn disable" "Disable autostart"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
-  menu_line "arman-vpn add-account" "Add a Firefox Account"
-  menu_line "arman-vpn list-accounts" "List the accounts"
+  menu_line "aisa-vpn add-account" "Add a Firefox Account"
+  menu_line "aisa-vpn list-accounts" "List the accounts"
   printf '  %s%s%s\n' "$DIM" "$(rule $width)" "$OFF"
   printf '\n'
 }
@@ -487,7 +487,7 @@ menu_line() { printf '  %s%-33s%s %s\n' "$CYAN" "$1" "$OFF" "$2"; }
 # or when either fails, the install goes on: the tray library is named,
 # and the app asks for the service the first time TUN mode is chosen.
 linux_system_parts() {
-  local pkg="" install="" tun="$APP_DIR/core/arman-vpn-tun" want_tun=0
+  local pkg="" install="" tun="$APP_DIR/core/aisa-vpn-tun" want_tun=0
   if ! { ldconfig -p 2>/dev/null | grep -qE 'lib(ayatana-)?appindicator3\.so'; }; then
     if command -v apt-get >/dev/null 2>&1; then
       install="apt-get install -y" pkg=libayatana-appindicator3-1
@@ -539,24 +539,24 @@ linux_system_parts() {
 install_linux_app() {
   local file
   [ "$(arch)" != armv7 ] || die "the app has no 32-bit ARM build; install the service: curl -fsSL $RAW | bash -s -- server"
-  file="Arman-VPN-Linux-$(arch).tar.gz"
+  file="AiSa-VPN-Linux-$(arch).tar.gz"
   download "$file"
   tar -xzf "$tmp/$file" -C "$tmp"
-  [ -f "$tmp/arman-vpn/arman-vpn" ] || die "not an AiSa VPN archive"
-  chmod 0755 "$tmp/arman-vpn/arman-vpn" "$tmp/arman-vpn/core/arman-vpn-core"
-  if [ -f "$tmp/arman-vpn/core/arman-vpn-tun" ]; then chmod 0755 "$tmp/arman-vpn/core/arman-vpn-tun"; fi
+  [ -f "$tmp/aisa-vpn/aisa-vpn" ] || die "not an AiSa VPN archive"
+  chmod 0755 "$tmp/aisa-vpn/aisa-vpn" "$tmp/aisa-vpn/core/aisa-vpn-core"
+  if [ -f "$tmp/aisa-vpn/core/aisa-vpn-tun" ]; then chmod 0755 "$tmp/aisa-vpn/core/aisa-vpn-tun"; fi
 
   # A running copy keeps its open files; the new one replaces the folder.
   mkdir -p "$(dirname "$APP_DIR")"
   rm -rf "$APP_DIR.old"
   if [ -d "$APP_DIR" ]; then mv "$APP_DIR" "$APP_DIR.old"; fi
-  mv "$tmp/arman-vpn" "$APP_DIR"
+  mv "$tmp/aisa-vpn" "$APP_DIR"
   rm -rf "$APP_DIR.old"
   # The app under its name before 1.0.9: the new one takes its place (and
   # its data folder, at its first start), and its autostart entry.
   rm -rf "$LEGACY_APP_DIR" "$LEGACY_APP_DIR.old"
   if [ -f "$LEGACY_AUTOSTART" ]; then
-    sed -e "s|$LEGACY_APP_EXE|$APP_DIR/arman-vpn|g" -e "s|$LEGACY_APP_DIR/|$APP_DIR/|g" \
+    sed -e "s|$LEGACY_APP_EXE|$APP_DIR/aisa-vpn|g" -e "s|$LEGACY_APP_DIR/|$APP_DIR/|g" \
       -e "s|^Name=$LEGACY_NAME\$|Name=AiSa VPN|" "$LEGACY_AUTOSTART" >"$AUTOSTART_FILE"
     rm -f "$LEGACY_AUTOSTART"
   fi
@@ -567,11 +567,11 @@ install_linux_app() {
 Type=Application
 Name=AiSa VPN
 Comment=Free VPN through Mozilla's servers
-Exec="$APP_DIR/arman-vpn"
+Exec="$APP_DIR/aisa-vpn"
 Icon=$APP_DIR/data/app_icon.png
 Terminal=false
 Categories=Network;
-StartupWMClass=com.arman.firefoxvpn
+StartupWMClass=ir.kalfatang.aisa
 EOF
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q "$(dirname "$DESKTOP_FILE")" || true
@@ -582,7 +582,7 @@ EOF
   printf '\n  %s%s AiSa VPN is installed.%s\n' "$GREEN$BOLD" "$TICK" "$OFF"
   section "Open it"
   field "Menu" "AiSa VPN in the applications menu"
-  field "Command" "$APP_DIR/arman-vpn" "$CYAN"
+  field "Command" "$APP_DIR/aisa-vpn" "$CYAN"
   field "Update" "run the same install command again (it also removes)"
   printf '\n'
 }
@@ -591,7 +591,7 @@ EOF
 # writable). Downloaded this way it carries no quarantine flag, so macOS
 # opens it without asking.
 install_mac_app() {
-  local file="Arman-VPN-macOS.dmg" dest=/Applications
+  local file="AiSa-VPN-macOS.dmg" dest=/Applications
   [ -w "$dest" ] || dest="$HOME/Applications"
   mkdir -p "$dest"
   download "$file"
@@ -608,7 +608,7 @@ install_mac_app() {
   # The app's LaunchAgent (starting it at sign-in) starts the new one until
   # the app writes it again.
   if [ -f "$MAC_AGENT" ]; then
-    sed -i '' -e "s|$dest/$LEGACY_MAC_APP/Contents/MacOS/$LEGACY_NAME|$dest/$MAC_APP/Contents/MacOS/Arman VPN|g" \
+    sed -i '' -e "s|$dest/$LEGACY_MAC_APP/Contents/MacOS/$LEGACY_NAME|$dest/$MAC_APP/Contents/MacOS/AiSa VPN|g" \
       -e "s|$dest/$LEGACY_MAC_APP/|$dest/$MAC_APP/|g" "$MAC_AGENT" || true
   fi
   hdiutil detach -quiet "$tmp/mnt" || true
